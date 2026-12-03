@@ -234,6 +234,17 @@ else
 $MAKE GNUSTEP_INSTALLATION_DOMAIN=SYSTEM install
 fi
 
+# Install the Darkness theme resources.
+echo "======== Installing Darkness theme..."
+cd ../plugins-themes
+$MAKE GNUSTEP_INSTALLATION_DOMAIN=SYSTEM
+if [ "true" == "$NEEDSROOT" ]; then
+    ${SUDO} -u root $MAKE GNUSTEP_MAKEFILES="$GNUSTEP_MAKEFILES" \
+        GNUSTEP_INSTALLATION_DOMAIN=SYSTEM install
+else
+    $MAKE GNUSTEP_INSTALLATION_DOMAIN=SYSTEM install
+fi
+
 # Perform other operations
 echo "Add script to etc and xsession..."
 if [ ! -e /etc/profile.d/GNUstep.sh ]; then

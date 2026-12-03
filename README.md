@@ -65,6 +65,10 @@ command. Some commonly used commands are:
   arguments are passed to update.
 * clone-*-https - explicitly use HTTPS instead of SSH for cloning and updating
 
+The full builds (`compile-all` and `compile-all-opal`, including the `update`
+and `build-all` workflows) install Darkness from `plugins-themes` into the
+system theme directory. This does not change the selected theme.
+
 The default repository commands and development installer require a GitHub SSH
 key. Existing checkouts are updated using the selected transport regardless of
 their configured origin URL.

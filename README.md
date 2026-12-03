@@ -46,7 +46,8 @@ also invoked through `gnustep`. For example:
 
 ```
 ./tools-scripts/gnustep clone-essential-repos
-./tools-scripts/gnustep update-gnustep
+./tools-scripts/gnustep update
+./tools-scripts/gnustep build-all
 ./tools-scripts/gnustep windows-package MyApplication.app
 ```
 
@@ -58,7 +59,10 @@ command. Some commonly used commands are:
 * windows-package - packages a GNUstep application so that it can run WITHOUT having GNUstep installed
 * clone-essential-repos - clone or update the essential repos over SSH
 * clone-all-repos - clone or update all listed repos over SSH
-* update-gnustep - update GNUstep over SSH, then build and install it.
+* update - update GNUstep over SSH, then build and install it.
+* build-all (or all) - run update, then build and install the remaining
+  libraries, tools, and applications, including apps-dock. Optional compiler
+  arguments are passed to update.
 * clone-*-https - explicitly use HTTPS instead of SSH for cloning and updating
 
 The default repository commands and development installer require a GitHub SSH

@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -e
+
 #
 # Run this script as root to configure, compile and install
 # gnustep-make, gnustep-base, gnustep-corebase, gnustep-gui,
@@ -161,7 +163,7 @@ fi
 
 # Setup clang specific libraries...
 if ! $USING_GCC; then
-    ${scriptsdir}/clang-setup "$CLANG" "$CLANGPP"
+    "${scriptsdir}/gnustep" clang-setup "$CC" "$CXX" || exit $?
 fi
 
 # Install base
@@ -169,8 +171,7 @@ echo "======== Installing Base..."
 cd ../libs-base
 make distclean
 . $prefix/System/Library/Makefiles/GNUstep.sh
-# Temporary until KVO issues are fixed...
-./configure # --disable-newkvo
+./configure
 LDFLAGS="$LDFLAGS -ldispatch" $MAKE GNUSTEP_INSTALLATION_DOMAIN=SYSTEM debug=yes || exit 1
 if [ "true" == "$NEEDSROOT" ]; then
 ${SUDO} -u root ./install.sh $prefix $MAKE
@@ -196,6 +197,10 @@ echo "======== Installing GUI..."
 cd ../libs-gui
 make distclean
 . $prefix/System/Library/Makefiles/GNUstep.sh
+# Use the same ICU discovery as Base unless explicitly overridden.
+if "${PKG_CONFIG:-pkg-config}" --exists 'icu-i18n > 49.0'; then
+    export ICU_CONFIG=${ICU_CONFIG:-no}
+fi
 ./configure --enable-imagemagick
 $MAKE GNUSTEP_INSTALLATION_DOMAIN=SYSTEM debug=yes
 if [ "true" == "$NEEDSROOT" ]; then

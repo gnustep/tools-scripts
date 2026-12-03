@@ -71,7 +71,7 @@ install_files()
 
 do_install()
 {
-    . /usr/GNUstep/System/Library/Makefiles/GNUstep.sh
+    . "${GNUSTEP_MAKEFILES}/GNUstep.sh"
 
     echo "======= Building libraries."
     install_files "${LIBS_FILES}"

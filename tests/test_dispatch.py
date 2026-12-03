@@ -85,6 +85,87 @@ class DispatchTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.splitlines(), ["/", "two words"])
 
+    def test_build_all_sequence_and_failure(self):
+        for update_status in (0, 23):
+            with self.subTest(update_status=update_status), \
+                    tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                shutil.copy2(ROOT / "gnustep", root / "gnustep")
+                commands = root / "scripts/commands/build"
+                commands.mkdir(parents=True)
+                shutil.copy2(ROOT / "scripts/commands/build/all",
+                             commands / "all")
+                scripts = {
+                    commands / "update":
+                        '#!/bin/sh\nprintf "update:%s\\n" "$@"\n'
+                        f'exit {update_status}\n',
+                    commands / "build-libs-tools-apps":
+                        '#!/bin/sh\necho "apps:$ENV_LOADED"\nexit 17\n',
+                    root / "gnustep-config":
+                        '#!/bin/sh\necho "$TOOLS_SCRIPTS_ROOT"\n',
+                }
+                for path, content in scripts.items():
+                    path.write_text(content)
+                    path.chmod(0o755)
+                (root / "GNUstep.sh").write_text('export ENV_LOADED=yes\n')
+                result = subprocess.run(
+                    [str(root / "gnustep"), "build-all", "custom cc"],
+                    env=dict(os.environ, PATH=str(root) + os.pathsep
+                             + os.environ["PATH"]),
+                    text=True, capture_output=True,
+                )
+                self.assertEqual(result.returncode, update_status or 17,
+                                 result.stderr)
+                expected = ["update:custom cc"]
+                if update_status == 0:
+                    expected.append("apps:yes")
+                self.assertEqual(result.stdout.splitlines(), expected)
+
+    def test_update_stops_after_build_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dispatcher = root / "gnustep"
+            dispatcher.write_text(
+                '#!/bin/sh\necho "$1"\n'
+                '[ "$1" != "clang-build" ] || exit 23\n'
+            )
+            dispatcher.chmod(0o755)
+            result = subprocess.run(
+                [str(ROOT / "scripts/commands/repository/update")],
+                env=dict(os.environ, TOOLS_SCRIPTS_ROOT=str(root)),
+                text=True, capture_output=True,
+            )
+            self.assertEqual(result.returncode, 23, result.stderr)
+            self.assertEqual(result.stdout.splitlines(),
+                             ["clone-all-repos", "clang-build"])
+            self.assertNotIn("make_services", result.stderr)
+
+    def test_update_loads_environment_before_services(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            installed = root / "installed"
+            installed.mkdir()
+            scripts = {
+                root / "gnustep": '#!/bin/sh\nexit 0\n',
+                root / "gnustep-config":
+                    '#!/bin/sh\nprintf "%s\\n" "$TOOLS_SCRIPTS_ROOT"\n',
+                installed / "make_services": '#!/bin/sh\necho services-ok\n',
+            }
+            for path, content in scripts.items():
+                path.write_text(content)
+                path.chmod(0o755)
+            (root / "GNUstep.sh").write_text(
+                'export PATH="$TOOLS_SCRIPTS_ROOT/installed:$PATH"\n'
+            )
+            result = subprocess.run(
+                [str(ROOT / "scripts/commands/repository/update")],
+                env=dict(os.environ, TOOLS_SCRIPTS_ROOT=str(root),
+                         PATH=str(root) + os.pathsep + os.environ["PATH"]),
+                text=True, capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), "services-ok")
+
 
 if __name__ == "__main__":
     unittest.main()

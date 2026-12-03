@@ -15,6 +15,7 @@ Actions:
   setup                 Prepare the host for a GNUstep installation
   dependencies          Install the platform dependencies
   build                 Build GNUstep
+  build-all             Update GNUstep and build libraries, tools, and apps
   post-install          Run optional post-install steps
   list                  List the available implementations
   <command>             Run a command from scripts/commands
@@ -93,6 +94,9 @@ list_commands()
 
 ACTION=$1
 shift
+
+# The combined build lives in the all command.
+[ "$ACTION" != build-all ] || ACTION=all
 
 case $ACTION in
     -h|--help) usage; exit 0 ;;

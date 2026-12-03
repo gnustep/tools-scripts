@@ -1,4 +1,6 @@
 #!/bin/sh
+set -e
+
 COMPILER=${1:-clang}
 CXX=${2:-clang++}
 
@@ -9,6 +11,8 @@ if [ "${COMPILER}" != "gcc" ]; then
 else
     "${TOOLS_SCRIPTS_ROOT}/gnustep" compile-all "/usr/GNUstep" "gcc" "g++"
 fi
+GNUSTEP_MAKEFILES=$(gnustep-config --variable=GNUSTEP_MAKEFILES)
+. "${GNUSTEP_MAKEFILES}/GNUstep.sh"
 make_services
 
 exit 0

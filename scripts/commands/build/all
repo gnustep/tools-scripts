@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+"${TOOLS_SCRIPTS_ROOT}/gnustep" update "$@"
+GNUSTEP_MAKEFILES=$(gnustep-config --variable=GNUSTEP_MAKEFILES)
+export GNUSTEP_MAKEFILES
+. "${GNUSTEP_MAKEFILES}/GNUstep.sh"
+exec "${TOOLS_SCRIPTS_ROOT}/gnustep" build-libs-tools-apps

@@ -1,11 +1,16 @@
 #!/bin/sh
 # shellcheck disable=SC2016
 
+set -e
+
 CLANG=${1:-clang}
 CLANGPP=${2:-clang++}
-linker=${3:-ld.gold}
+linker=${3:-ld}
 
-LD=$(which "${linker}")
+LD=$(command -v "${linker}") || {
+    echo "Cannot find linker: ${linker}" >&2
+    exit 1
+}
 export LDFLAGS="-fuse-ld=$LD"
 
 SUDO='sudo LD_LIBRARY_PATH=$LD_LIBRARY_PATH'

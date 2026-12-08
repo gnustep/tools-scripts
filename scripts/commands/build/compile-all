@@ -183,11 +183,9 @@ echo "======== Installing GUI..."
 cd ../libs-gui
 make distclean
 . $prefix/System/Library/Makefiles/GNUstep.sh
-# Use the same ICU discovery as Base unless explicitly overridden.
-if "${PKG_CONFIG:-pkg-config}" --exists 'icu-i18n > 49.0'; then
-    export ICU_CONFIG=${ICU_CONFIG:-no}
-fi
-./configure --enable-imagemagick
+# Prefer pkg-config, as Base does, over Homebrew's icu-config to avoid
+# mixing ICU versions. Allow an explicit ICU_CONFIG override.
+ICU_CONFIG="${ICU_CONFIG:-no}" ./configure --enable-imagemagick
 $MAKE GNUSTEP_INSTALLATION_DOMAIN=SYSTEM debug=yes
 if [ "true" == "$NEEDSROOT" ]; then
 ${SUDO} -u root ./install.sh $prefix $MAKE

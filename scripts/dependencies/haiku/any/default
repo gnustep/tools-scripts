@@ -1,9 +1,7 @@
 #!/bin/sh
 
-set -e
-
 echo "Installing Haiku dependencies"
-pkgman install curl_devel cmake jpeg tiff pnglite_devel libiconv_devel libxml2_devel icu74_devel libxslt_devel gnutls_devel libffi_devel cairo_devel freetype_devel fontconfig_devel pixman_devel gcc llvm20_clang gmp gdb giflib aspell
+pkgman install curl_devel cmake jpeg tiff pnglite_devel libiconv_devel libxml2_devel libxslt_devel gnutls_devel libffi_devel cairo gcc llvm20_clang gmp gdb giflib aspell
 echo "Done..."
 
 exit 0

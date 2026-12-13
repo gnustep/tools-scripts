@@ -1,14 +1,12 @@
 #!/bin/sh
 
-set -e
-
 export CC=clang
 export CXX=clang++
 export MAKE=make
 
 ROOT=~/
 USR_ROOT=${ROOT}
-GNUSTEP_ROOT=${GNUSTEP_ROOT:-${USR_ROOT}GNUstep}
+GNUSTEP_ROOT=${USR_ROOT}GNUstep
 export GNUSTEP_CONFIG_FILE=/etc/GNUstep/GNUstep.conf
 export GNUSTEP_INSTALL_LD_SO_CONF=no
 
@@ -18,79 +16,47 @@ echo "Building GNUstep for Haiku"
 echo ""
 
 # Build make
-WORKSPACE=$(pwd)
-# sysinfo's first field is the count; the rest is the processor description.
-JOBS=${JOBS:-${CPUS:-${NCPUS:-$(sysinfo -cpu | awk 'NR == 1 { print $1; exit }')}}}
-case "$JOBS" in
-    ''|0|*[!0-9]*)
-        echo "Invalid job count: $JOBS (expected a positive integer)" >&2
-        exit 1
-        ;;
-esac
-export NCPUS="$JOBS"
-
-# Build the runtime before Make checks for blocks support. Installation follows
-# Make installation, when gnustep-config can supply the System paths.
-RUNTIME_BUILD="$WORKSPACE/libobjc2/Build"
-cmake -S "$WORKSPACE/libobjc2" -B "$RUNTIME_BUILD" \
-    -DGNUSTEP_INSTALL_TYPE=NONE -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" \
-    -DEMBEDDED_BLOCKS_RUNTIME=ON -DTESTS=OFF
-cmake --build "$RUNTIME_BUILD" --parallel "$JOBS"
-
 echo "======== Build make"
-export LIBRARY_PATH="$GNUSTEP_ROOT/System/Library/Libraries:${LIBRARY_PATH:-/boot/system/non-packaged/lib:/boot/system/lib}"
-if [ -f "$GNUSTEP_ROOT/System/Library/Makefiles/GNUstep.sh" ]; then
-    . "$GNUSTEP_ROOT/System/Library/Makefiles/GNUstep.sh"
-fi
-export LIBRARY_PATH="$RUNTIME_BUILD:$GNUSTEP_ROOT/System/Library/Libraries:/boot/system/non-packaged/lib:/boot/system/lib"
 cd tools-make
-# Bootstrap Make without inheriting a path into a removed installation.
-# Explicit make arguments also override stale paths in GNUstep.conf.
-(
-    unset GNUSTEP_MAKEFILES
-    LDFLAGS="-L$RUNTIME_BUILD ${LDFLAGS:-}" ./configure --with-library-combo=ng-gnu-gnu --with-layout=gnustep --prefix="${GNUSTEP_ROOT}"
-    ${MAKE} "GNUSTEP_MAKEFILES=$WORKSPACE/tools-make" clean
-    ${MAKE} "GNUSTEP_MAKEFILES=$WORKSPACE/tools-make"
-    ${MAKE} "GNUSTEP_MAKEFILES=$WORKSPACE/tools-make" install
-)
-. "${GNUSTEP_ROOT}/System/Library/Makefiles/GNUstep.sh"
+./configure --with-library-combo=ng-gnu-gnu --with-layout=gnustep --prefix=${GNUSTEP_ROOT}
+${MAKE}
+${MAKE} install
+. ${GNUSTEP_ROOT}/System/Library/Makefiles/GNUstep.sh
 echo "======== Done"
 
 # Build libjobc2
 echo "======== Build libobjc2"
-cmake -S "$WORKSPACE/libobjc2" -B "$RUNTIME_BUILD" \
-    -DGNUSTEP_INSTALL_TYPE=SYSTEM -DEMBEDDED_BLOCKS_RUNTIME=ON
-cmake --build "$RUNTIME_BUILD" --parallel "$JOBS"
-cmake --install "$RUNTIME_BUILD"
+cd ../libobjc2 && [ -d Build ] && rm -rf Build && mkdir Build && cd Build && cmake .. \
+-DGNUSTEP_INSTALL_TYPE=SYSTEM \
+-DCMAKE_BUILD_TYPE=Release \
+-DCMAKE_C_COMPILER=clang \
+-DCMAKE_CXX_COMPILER=clang++; \
+${MAKE} install
 echo "======== Done"
 
 # Build base
 echo "======== Build base"
-cd "$WORKSPACE/libs-base"
-${MAKE} clean
-./configure --with-installation-domain=SYSTEM --enable-xml --enable-icu --disable-xslt --disable-tls --disable-tlstest
-LDFLAGS=${LDFLAGS} CC=${CC} CXX=${CXX} ${MAKE} debug=yes messages=no -j"${NCPUS}"
-${MAKE} GNUSTEP_INSTALLATION_DOMAIN=SYSTEM messages=yes install -j"${NCPUS}"
+cd ../../libs-base
+./configure --with-installation-domain=SYSTEM --disable-icu --disable-iconv --disable-invocations
+LDFLAGS=${LDFLAGS} CC=${CC} CXX=${CXX} ${MAKE} debug=yes messages=no -j4
+./install.sh ${GNUSTEP_ROOT} ${MAKE}
 echo "======== Done"
 
 # Build gui
-echo "======== Build gui"
-cd ../libs-gui
-${MAKE} clean
-./configure
-LDFLAGS=${LDFLAGS} CC=${CC} CXX=${CXX} ${MAKE} debug=yes messages=no -j"${NCPUS}"
-${MAKE} GNUSTEP_INSTALLATION_DOMAIN=SYSTEM messages=yes install -j"${NCPUS}"
-echo "======== Done"
+#echo "======== Build gui"
+#cd ../libs-gui
+#./configure
+#LDFLAGS=${LDFLAGS} CC=${CC} CXX=${CXX} ${MAKE} debug=yes messages=no -j4
+#${SUDO} -u root ./install.sh ${GNUSTEP_ROOT} ${MAKE}
+#echo "==="
 
 # Build backend
-echo "======== Build back"
-cd ../libs-back
-${MAKE} clean
-./configure --enable-server=haiku --enable-graphics=cairo
-LDFLAGS=${LDFLAGS} CC=${CC} CXX=${CXX} ${MAKE} debug=yes messages=no -j"${NCPUS}"
-${MAKE} GNUSTEP_INSTALLATION_DOMAIN=SYSTEM messages=yes install -j"${NCPUS}"
-echo "======== Done"
+#echo "======== Build back"
+#cd ../libs-back
+#./configure --enable-graphics=cairo
+#LDFLAGS=${LDFLAGS} CC=${CC} CXX=${CXX} ${MAKE} debug=yes messages=no -j4
+#${SUDO} -u root ./install.sh ${GNUSTEP_ROOT} ${MAKE}
+#echo "==="
 
 # Set default backend
 # defaults write NSGlobalDomain GSBackend libgnustep-cairo

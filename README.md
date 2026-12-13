@@ -75,11 +75,6 @@ their configured origin URL.
 * whitespace-cleanup - cleanup one file
 * process-files - run the specified command on the current files that have been changed.
 * cleanup - whitespace cleanup and, likely, other cleanups to be done on currently changed files.
-* clean - run `make clean` in every Git repository directly inside the GNUstep
-  workspace, preserving source edits and configuration. Can be invoked from any
-  directory; honors `GNUSTEP_WORKSPACE_ROOT` and `MAKE`. Repositories without a
-  makefile are skipped. Continues after failures and exits with a failure status
-  if any repository could not be cleaned. Run `./tools-scripts/gnustep clean`.
 
 
 

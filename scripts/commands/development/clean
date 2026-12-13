@@ -1,0 +1,63 @@
+#!/bin/sh
+
+set -eu
+
+case ${1:-} in
+    -h|--help)
+        echo "Usage: gnustep clean"
+        echo "Run make clean only in repositories with a GNUstep GitHub origin."
+        echo "Set GNUSTEP_WORKSPACE_ROOT to select another workspace."
+        exit 0
+        ;;
+esac
+
+if [ "$#" -ne 0 ]; then
+    echo "clean: unexpected arguments; usage: gnustep clean" >&2
+    exit 2
+fi
+
+SCRIPT_ROOT=${TOOLS_SCRIPTS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)}
+WORKSPACE_ROOT=${GNUSTEP_WORKSPACE_ROOT:-"$SCRIPT_ROOT/.."}
+if [ ! -d "$WORKSPACE_ROOT" ]; then
+    echo "clean: workspace root does not exist: $WORKSPACE_ROOT" >&2
+    exit 1
+fi
+WORKSPACE_ROOT=$(CDPATH= cd -- "$WORKSPACE_ROOT" && pwd)
+
+STATUS=0
+for REPO in "$WORKSPACE_ROOT"/*; do
+    [ -d "$REPO" ] || continue
+    [ -d "$REPO/.git" ] || [ -f "$REPO/.git" ] || continue
+    ORIGIN=$(git -C "$REPO" remote get-url origin 2>/dev/null || :)
+    ORIGIN=$(printf '%s' "$ORIGIN" | tr '[:upper:]' '[:lower:]')
+    case $ORIGIN in
+        https://github.com/gnustep/*|http://github.com/gnustep/*|git://github.com/gnustep/*|ssh://git@github.com/gnustep/*)
+            PROJECT=${ORIGIN#*github.com/gnustep/}
+            ;;
+        git@github.com:gnustep/*)
+            PROJECT=${ORIGIN#git@github.com:gnustep/}
+            ;;
+        *)
+            echo "clean: skipping ${REPO##*/} (origin is not GNUstep)"
+            continue
+            ;;
+    esac
+    case $PROJECT in
+        ""|.|..|*[!a-z0-9_.-]*)
+            echo "clean: skipping ${REPO##*/} (invalid GNUstep origin)"
+            continue
+            ;;
+    esac
+    if [ ! -f "$REPO/GNUmakefile" ] && [ ! -f "$REPO/makefile" ] \
+        && [ ! -f "$REPO/Makefile" ]; then
+        echo "clean: skipping ${REPO##*/} (no makefile)"
+        continue
+    fi
+    echo "clean: ${REPO##*/}"
+    if ! (cd "$REPO" && "${MAKE:-make}" clean); then
+        echo "clean: failed in ${REPO##*/}" >&2
+        STATUS=1
+    fi
+done
+
+exit "$STATUS"

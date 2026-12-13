@@ -28,6 +28,15 @@ else
    MAKE="make"
 fi
 
+install_command()
+{
+    if [ "$OS" = "Haiku" ]; then
+        "$@"
+    else
+        sudo "$@"
+    fi
+}
+
 # func..
 build_and_install()
 {
@@ -40,21 +49,24 @@ build_and_install()
     echo "***** Building ${1}..."
     if [ -f Makefile ]; then
 	$MAKE -j${CPUS} -f Makefile
-	sudo $MAKE install
+	install_command "$MAKE" install
     elif [ -f build.sh ]; then
 	./build.sh
 	# --install calls sudo, so we don't need to do it explicitly
 	./build.sh --install 
     elif [ -f GNUmakefile ]; then
 	$MAKE -j${CPUS} debug=yes
-	if [ "$OS" = "MINGW64_NT*" ]; then
-	    . ${GNUSTEP_MAKEFILES}/GNUstep.sh && ${MAKE} GNUSTEP_INSTALLATION_DOMAIN=SYSTEM debug=yes install
-	else
+	case "$OS" in
+	Haiku|MINGW64_NT*)
+	    . "${GNUSTEP_MAKEFILES}/GNUstep.sh" && ${MAKE} GNUSTEP_INSTALLATION_DOMAIN=SYSTEM debug=yes install
+	    ;;
+	*)
 	    sudo -E -- sh -c ". ${GNUSTEP_MAKEFILES}/GNUstep.sh && ${MAKE} GNUSTEP_INSTALLATION_DOMAIN=SYSTEM debug=yes install"
-	fi
+	    ;;
+	esac
     elif ls *.xcodeproj > /dev/null 2>&1; then
 	buildtool
-	sudo buildtool install
+	install_command buildtool install
     fi
     cd ..
     echo "***** Done"
